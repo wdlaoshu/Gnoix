@@ -1,79 +1,81 @@
-# Gnoix
+# Gnoix · 个人自用版
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](./LICENSE)
 [![Platform: iOS 16+](https://img.shields.io/badge/iOS-16.0%2B-lightgrey.svg)](https://developer.apple.com/ios/)
 
-官方网址：https://gnoix.com
+> **本仓库是 [oilycn/Gnoix](https://github.com/oilycn/Gnoix) 的个人自用 fork。**
+> 只给作者本人用：随时会改、随时会坏，不发布正式包、不对外提供支持、不承诺与上游兼容。
+> 想找官方开源版，请直接去上游仓库。
 
-**Gnoix** 是一款面向 iOS 16+ 的纯净模块化宿主与端内自签/沙盒多任务容器平台：
-
-- **端内自动签名与续签引擎**（`Gnoix/AutoSign/`）：支持远程 Anisette V3、GrandSlam 长效票据无密码静默刷新、本地回环通道（RemotePairing / RSD）安装与续签、云端证书交互管理及原生自签「休眠 / 恢复」槽位切换。
-- **沙盒容器与多任务浮窗引擎**（`Gnoix/Container/`、`LiveProcess/`）：基于 LiveContainer 核心提供免 JIT 沙盒运行、单开/多任务窗口切换、端内 JIT/TXM 调试挂载与桌面快捷图标。
-- **ABI 稳定插件宿主与 SDK**（`PluginKit/`、`Gnoix/PluginHost/`）：通过启用 Swift Library Evolution 的 `GnoixPluginKit` 动态加载外部 `.gnoixplugin` 模块，宿主本身不包含任何具体业务插件代码。
+上游是什么（一句话）：面向 iOS 16+ 的模块化宿主，内置端内自签/续签与沙盒多任务容器，业务功能全部以独立的 `.gnoixplugin` 插件分发，宿主本身不含业务代码。
 
 ---
 
-## 从源码构建（Build from Source）
+## 1. 这份自用版改了什么
 
-> 详细构建约定见 [`docs/BUILD.md`](./docs/BUILD.md) 与 [`QUICKSTART.md`](./QUICKSTART.md)；依赖与预编译二进制对应源码见 [`DEPENDENCIES.md`](./DEPENDENCIES.md)。
+- **文档**：README / QUICKSTART / SECURITY 改写为自用说明，移除对外发布承诺、官方网址与支持入口。
+- **后续改动**：直接落在 `main` 上，不再区分「开源宿主」与「个人构建」两条线。
 
-### 1. 环境要求
-- macOS + Xcode 16+
-- CocoaPods（`brew install cocoapods`）
-- **仅支持真机 / `generic/platform=iOS` 构建**（预编译框架仅含 arm64 真机切片，不支持模拟器）
+随时查看与上游的真实差异：
 
-### 2. 安装依赖
 ```bash
+git fetch upstream
+git log --oneline upstream/main..main
+git diff --stat upstream/main..main
+```
+
+## 2. 与上游同步
+
+```bash
+git fetch upstream
+git merge --ff-only upstream/main   # 没有本地改动时直接快进
+git push origin main
+```
+
+- 上游地址：<https://github.com/oilycn/Gnoix>
+- 本地已有改动时：先 `git stash`，或用 `git rebase upstream/main`。
+- 发生冲突的文件多半是文档；规则是**文档保留自用版写法**，代码以上游为准。
+
+## 3. 构建（摘要）
+
+完整步骤见 [QUICKSTART.md](./QUICKSTART.md)。
+
+```bash
+git clone https://github.com/wdlaoshu/Gnoix.git
+cd Gnoix
+cp Config.example.xcconfig Config.local.xcconfig   # 填 DEVELOPMENT_TEAM / GNOIX_BUNDLE_ID_PREFIX
 pod install
 open Gnoix.xcworkspace
 ```
 
-### 3. 本地签名与贡献者配置
-1. 复制签名配置模板：
-   ```bash
-   cp Config.example.xcconfig Config.local.xcconfig
-   ```
-   `Config.xcconfig` 会自动 `#include?` 这个本地文件，因此你可以在 `Config.local.xcconfig` 中配置 `DEVELOPMENT_TEAM` 与 `GNOIX_BUNDLE_ID_PREFIX`，无需重新 `pod install`；也可以继续在 Xcode 的 **Signing & Capabilities** 中手动填写。
-2. **免费个人 Apple ID 贡献者注意**：
-   - 完整发布版 `Gnoix.entitlements` 包含内存扩展权限（`increased-memory-limit`）与多组 Keychain Access Groups，部分能力需要付费开发者账号或由侧载工具自动重写。
-   - 若使用免费 Apple ID 直接在 Xcode 真机调试，请将 `Gnoix` Target 的 `CODE_SIGN_ENTITLEMENTS` 切换为仓库自带的精简模板：
-     `Gnoix/Gnoix.Contributor.entitlements`
-3. 仅验证编译（无需任何证书）：
-   ```bash
-   xcodebuild \
-     -workspace Gnoix.xcworkspace \
-     -scheme Gnoix \
-     -configuration Debug \
-     -sdk iphoneos \
-     -destination 'generic/platform=iOS' \
-     CODE_SIGNING_ALLOWED=NO \
-     DEVELOPMENT_TEAM="" \
-     build
-   ```
+- 只能真机或 `generic/platform=iOS` 构建：`Frameworks/` 里的预编译二进制只带 arm64 设备切片，模拟器链接必失败。
+- 自用构建优先用 `Gnoix/Gnoix.Contributor.entitlements`；完整版 entitlements 需要付费账号或侧载工具重写。
+- 仅验证编译：
 
----
+```bash
+xcodebuild -workspace Gnoix.xcworkspace -scheme Gnoix -configuration Debug \
+  -sdk iphoneos -destination 'generic/platform=iOS' \
+  CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM="" build
+```
 
-## 插件开发（`PluginKit`）
+## 4. 目录结构
 
-第三方开发者可基于 [`PluginKit/`](./PluginKit/) 中的 `GnoixPluginEntryPoint` 与 `GnoixPluginManifest` 协议构建独立的 `.gnoixplugin` 扩展模块，无需修改宿主源码。
+| 路径 | 内容 |
+| :--- | :--- |
+| `Gnoix/AutoSign/` | 端内签名与续签：Anisette V3、GrandSlam 票据、RSD 回环安装、证书与描述文件管理 |
+| `Gnoix/Container/`、`LiveProcess/` | LiveContainer 核心、多任务浮窗、JIT/TXM 调试挂载、桌面快捷图标 |
+| `Gnoix/PluginHost/`、`PluginKit/` | 插件宿主与 ABI 稳定 SDK（`GnoixPluginKit`，MIT），以 `.gnoixplugin` 动态加载 |
+| `GnoixHostUI/` | 全部界面代码（`Gnoix/` 通过 fileSystemSynchronizedGroup 编进该 framework） |
+| `scripts/` | 构建与同步脚本、`yingmu_bridge` 影幕 JAR 桥接 |
+| `Frameworks/` | 预编译二进制，来源与重建方式见 [DEPENDENCIES.md](./DEPENDENCIES.md) |
 
-`PluginKit` / `GnoixPluginKit` SDK 以 **MIT** 协议提供（见 [`PluginKit/LICENSE`](./PluginKit/LICENSE)），方便第三方插件开发者自由使用；宿主本体仍为 AGPL-3.0。
+## 5. 自用约定
 
----
+- 不提 PR、不跟上游 Issues / Release 节奏；上游的问题只在上游反馈（见 [SECURITY.md](./SECURITY.md)）。
+- 任何证书、密钥、Token 都不进仓库：本地放 `Config.local.xcconfig`、`scripts/release_config.env`（均已被 gitignore），提交前过一眼 `git status`。
+- 发布流水线（Cloudflare Worker、R2、Telegram 上报、`build.sh` 打包）在自用场景按需启用，默认不参与。
 
-## 相关文档
+## 6. 许可
 
-- [`QUICKSTART.md`](./QUICKSTART.md) — 快速上手与本地调试
-- [`docs/BUILD.md`](./docs/BUILD.md) — 完整构建说明与工程约定
-- [`DEPENDENCIES.md`](./DEPENDENCIES.md) — 依赖与预编译二进制对应源码清单
-- [`SECURITY.md`](./SECURITY.md) — 漏洞报告渠道、密钥与凭据处理约定
-- [`Anisette服务简便搭建.md`](./Anisette服务简便搭建.md) — 自建 Anisette V3 服务指南
-- [`Gnoix视频源开发指南与技术说明文档.md`](./Gnoix视频源开发指南与技术说明文档.md) — 视频源与扩展开发说明
-
----
-
-## 开源协议（License）
-
-- 本仓库（Gnoix 纯净宿主）采用 **GNU Affero General Public License v3.0 (AGPL-3.0)** 协议开源，详见 [`LICENSE`](./LICENSE)。
-- `PluginKit` / `GnoixPluginKit` 插件 SDK 采用 **MIT** 协议，详见 [`PluginKit/LICENSE`](./PluginKit/LICENSE)。
-- 第三方开源组件清单及完整协议文本见 [`THIRD_PARTY_LICENSES.md`](./THIRD_PARTY_LICENSES.md) 与 [`Licenses/`](./Licenses/)。
+- 宿主沿用上游 **AGPL-3.0**，`PluginKit/` 插件 SDK 为 **MIT**；fork 不改变任何许可义务。
+- 第三方组件清单与完整协议文本见 [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md) 与 [`Licenses/`](./Licenses/)。

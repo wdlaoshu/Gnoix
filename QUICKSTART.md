@@ -1,8 +1,9 @@
-# QUICKSTART（开源宿主版）
+# QUICKSTART（个人自用版）
 
-这份文档只保留最短路径：从源码构建并运行 **Gnoix 纯净宿主**。
+这份文档只保留最短路径：从源码把 **自用版 Gnoix** 编到自己手机上跑起来。
 
-> 业务插件（视频 / 小说 / 音乐 / 定位）不在本仓库内，它们以独立 `.gnoixplugin` 形式分发。
+> 本仓库是上游 [oilycn/Gnoix](https://github.com/oilycn/Gnoix) 的个人自用 fork，不提供对外支持。
+> 业务插件（视频 / 小说 / 音乐 / 定位）不在本仓库内，以独立 `.gnoixplugin` 分发。
 
 ## 0. 环境准备
 
@@ -14,7 +15,7 @@
 ## 1. 拉取并安装依赖
 
 ```bash
-git clone https://github.com/oilycn/Gnoix.git
+git clone https://github.com/wdlaoshu/Gnoix.git
 cd Gnoix
 pod install
 open Gnoix.xcworkspace
