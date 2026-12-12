@@ -1,0 +1,108 @@
+name: Test Build · 测试版 IPA
+
+# 手动触发：Actions → 左侧 “Test Build · 测试版 IPA” → Run workflow
+on:
+  workflow_dispatch:
+    inputs:
+      tag_suffix:
+        description: 标签后缀（留空则用 test.<run_number>）
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: test-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 90
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 环境信息
+        run: |
+          sw_vers
+          xcodebuild -version
+          pod --version
+
+      - name: 缓存 CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: |
+            Pods
+            ~/Library/Caches/CocoaPods
+          key: ${{ runner.os }}-pods-${{ hashFiles('Podfile.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pods-
+
+      - name: 安装 Pods
+        run: pod install
+
+      - name: 构建并打包 IPA
+        run: |
+          chmod +x build.sh
+          ./build.sh ipa
+
+      - name: 校验产物
+        run: |
+          set -euo pipefail
+          test -f Gnoix.ipa || { echo '::error::没有生成 Gnoix.ipa'; exit 1; }
+          unzip -l Gnoix.ipa | head -8
+          shasum -a 256 Gnoix.ipa | tee Gnoix.ipa.sha256
+          du -h Gnoix.ipa
+
+      - name: 计算版本与标签
+        id: meta
+        run: |
+          set -euo pipefail
+          VER=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Gnoix/Info.plist)
+          BUILD=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Gnoix/Info.plist)
+          SUFFIX='${{ inputs.tag_suffix }}'
+          if [ -z $SUFFIX ]; then SUFFIX=test.${{ github.run_number }}; fi
+          SHA=$(cut -d' ' -f1 Gnoix.ipa.sha256)
+          echo ver=$VER >> $GITHUB_OUTPUT
+          echo build=$BUILD >> $GITHUB_OUTPUT
+          echo tag=v${VER}-${SUFFIX} >> $GITHUB_OUTPUT
+          echo sha=$SHA >> $GITHUB_OUTPUT
+
+      - name: 上传构建产物（Actions 里可单独下载）
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gnoix-${{ steps.meta.outputs.tag }}
+          path: |
+            Gnoix.ipa
+            Gnoix.ipa.sha256
+          retention-days: 14
+
+      - name: 发布测试版预发布
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: ${{ steps.meta.outputs.tag }} · 测试版
+          prerelease: true
+          draft: false
+          files: |
+            Gnoix.ipa
+            Gnoix.ipa.sha256
+          body: |
+            ## Gnoix 测试版 ${{ steps.meta.outputs.tag }}
+
+            个人自用构建，非官方发布，随时会坏，请勿分发。
+
+            | 项目 | 值 |
+            | :--- | :--- |
+            | 版本 | ${{ steps.meta.outputs.ver }} (${{ steps.meta.outputs.build }}) |
+            | 提交 | `${{ github.sha }}` |
+            | 工作流 | [run #${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) |
+            | IPA SHA-256 | `${{ steps.meta.outputs.sha }}` |
+
+            ### 安装说明
+            - 产物是未嵌入任何证书的 IPA，需要用自己的工具签名安装：AltStore / SideStore / Sideloadly / iLoader / 端内自签均可。
+            - 部分工具只认重签后的包，直接安装会报签名错误，属于预期。
+            - 首次启动若提示不受信任，去「设置 → 通用 → VPN 与设备管理」信任对应描述文件。
