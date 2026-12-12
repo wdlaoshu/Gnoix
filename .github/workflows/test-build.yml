@@ -18,17 +18,27 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-14
     timeout-minutes: 90
 
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
 
+      - name: 选择 Xcode 16
+        run: |
+          for v in 16.4 16.3 16.2 16.1 16.0; do
+            if [ -d /Applications/Xcode_$v.app ]; then
+              sudo xcode-select -s /Applications/Xcode_$v.app
+              break
+            fi
+          done
+          xcodebuild -version
+
       - name: 环境信息
         run: |
           sw_vers
-          xcodebuild -version
+          uname -m
           pod --version
 
       - name: 缓存 CocoaPods
@@ -106,3 +116,4 @@ jobs:
             - 产物是未嵌入任何证书的 IPA，需要用自己的工具签名安装：AltStore / SideStore / Sideloadly / iLoader / 端内自签均可。
             - 部分工具只认重签后的包，直接安装会报签名错误，属于预期。
             - 首次启动若提示不受信任，去「设置 → 通用 → VPN 与设备管理」信任对应描述文件。
+
