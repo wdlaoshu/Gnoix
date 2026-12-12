@@ -1,54 +1,30 @@
-# Security Policy / 安全策略
+# 安全说明 / Security
 
-## Supported Versions / 支持范围
+## 仓库性质
 
-仅最新正式版获得安全修复。请先确认问题能在最新 Release 上复现。
+本仓库是 [oilycn/Gnoix](https://github.com/oilycn/Gnoix) 的**个人自用 fork**：
 
-| Version | Supported |
-| :--- | :--- |
-| 最新正式版（latest release） | ✅ |
-| 更早版本 | ❌ |
+- **不接收安全报告，也不提供安全支持**，没有维护窗口与披露流程。
+- 本仓库的代码问题请直接提给上游。
 
-## Reporting a Vulnerability / 报告漏洞
+## 上游报告渠道
 
-**请不要在公开 Issue 中披露未修复的安全问题。**
+发现宿主 / `PluginKit` / 签名与安装链路的安全问题，走上游：
 
-优先使用 GitHub 私密漏洞报告：
+- GitHub 私密漏洞报告：<https://github.com/oilycn/Gnoix/security/advisories/new>
+- 邮件（不含利用细节）：`i@oily.cn`，说明受影响版本与联系方式
 
-- https://github.com/oilycn/Gnoix/security/advisories/new
+报告时尽量带上：受影响版本 / Build、最小复现步骤或 PoC、影响范围（宿主、插件加载、签名流程等）、是否已公开。
 
-如果不方便使用 GitHub，可先发一封不含利用细节的邮件到 `i@oily.cn`，说明受影响版本与联系方式，维护者会回复安全渠道。
+## 自用版的密钥纪律
 
-报告时请尽量包含：
+- 仓库内不包含 `.p12` / `.p8` / `.key` / `.mobileprovision`，也不包含 R2、Telegram、GitHub Token。
+- 本地凭据只放在已被 gitignore 的文件里：`Config.local.xcconfig`、`scripts/release_config.env`；提交前用 `git status` 复核一遍。
+- 第三方 `.gnoixplugin` 不得把内容解密密钥、接口签名密钥或账号凭据硬编码进仓库，这类数据留在私有插件或服务端。
+- 怀疑凭据已泄露：先在对应平台轮换，再考虑是否同步上游。
 
-- 受影响版本 / Build
-- 复现步骤或最小 PoC
-- 影响范围（宿主、PluginKit、签名流程、插件加载等）
-- 是否已在公开渠道出现
+## 范围
 
-## Scope / 范围
+上游列出的受理范围（宿主、插件加载、签名与配对文件处理、更新下载链路完整性、敏感信息泄露）依然成立，只是受理方是上游而不是本仓库。
 
-以下问题在受理范围内：
-
-- 宿主 `Gnoix/` 与 `PluginKit/` 的代码漏洞
-- 插件加载、签名、证书与配对文件处理中的安全问题
-- 更新下载与安装链路（R2 / GitHub Release / 加速节点）的完整性问题
-- 敏感信息泄露（密钥、Token、证书、设备标识）
-
-以下通常不在范围内：
-
-- 第三方 `.gnoixplugin` 插件自身的实现问题（请反馈给对应插件作者）
-- 用户自行配置的 Anisette / 代理 / 自签服务
-- 需要已越狱设备或物理接触设备才能触发的问题（除非能进一步提权）
-- 社会工程与 Apple ID 账号本身的安全问题
-
-## Secret Handling / 密钥与凭据
-
-- 本仓库不包含任何 `.p12` / `.p8` / `.key` / `.mobileprovision`，也不包含 R2、Telegram、GitHub Token。
-- 发布流水线使用本地 `scripts/release_config.env`（已被 gitignore），请勿提交。
-- 第三方插件不得把内容解密密钥、接口签名密钥或账号凭据硬编码进公开仓库；这类数据应留在私有插件或服务端。
-- 若怀疑凭据已泄露，请立即在对应平台轮换，并同时提交私密安全报告。
-
-## Disclosure / 披露
-
-维护者会在确认修复后协调公开披露时间，并在 Release Notes 中致谢（如报告者同意）。
+以下不在任何一方范围内：第三方 `.gnoixplugin` 自身的实现问题、自建的 Anisette / 代理 / 自签服务、需要越狱或物理接触才能触发的问题（除非能进一步提权）、Apple ID 账号本身的安全问题。

@@ -1,6 +1,6 @@
-# 构建与依赖说明（维护者向）
+# 构建与依赖说明（自用维护）
 
-这份文档记录 Gnoix 特有的构建约定。普通开发流程见 `QUICKSTART.md`。
+这份文档记录 Gnoix 特有的构建约定，供自用版维护时排查「Xcode 跑不对」类问题。日常流程见 [`QUICKSTART.md`](../QUICKSTART.md)。
 
 ## 1. 环境与目标
 
@@ -16,7 +16,7 @@ open Gnoix.xcworkspace
 
 - `Pods/` **不再纳入 Git**，克隆后必须执行 `pod install`。
 - `Podfile.lock` 仍需提交，保证依赖版本一致。
-- 开源版通过 `Config.xcconfig` 自动 `#include?` 可选的 `Config.local.xcconfig`；复制模板即可生效，无需重新执行 `pod install`。
+- 本仓库通过 `Config.xcconfig` 自动 `#include?` 可选的 `Config.local.xcconfig`；复制模板即可生效，无需重新执行 `pod install`。
 - `pod install` 是幂等的：重复执行只会产生注释级的 pbxproj 变化。
 
 ## 3. 全部 Swift 代码在 GnoixHostUI 里
@@ -36,7 +36,7 @@ open Gnoix.xcworkspace
 | `Podfile` post_install（改写 `Pods-Gnoix-frameworks.sh` 末尾） | `OpenSSL`、`IDevice`、`LiveContainerShared`、`LiveContainerSwiftUI`、`CydiaSubstrate` → App 的 `Frameworks/` |
 | `LiveProcess` target 的 **Embed Frameworks** 阶段 | `TweakLoader.dylib`、`CydiaSubstrate.framework` → `LiveProcess.appex/Frameworks/` |
 
-> **开源纯宿主构建提示**：开源版 `Podfile` 与 `Gnoix.xcodeproj` 仅包含纯净宿主（`Gnoix` / `GnoixHostUI` / `LiveProcess` / `GnoixShareExtension`）与公开 SDK（`GnoixPluginKit`），不含任何闭源业务插件依赖。免费个人 Apple ID 开发者在 Xcode 真机调试时，可将 `CODE_SIGN_ENTITLEMENTS` 指向 `Gnoix/Gnoix.Contributor.entitlements`。
+> **纯宿主构建提示**：本仓库的 `Podfile` 与 `Gnoix.xcodeproj` 只包含宿主（`Gnoix` / `GnoixHostUI` / `LiveProcess` / `GnoixShareExtension`）与公开 SDK（`GnoixPluginKit`），不含任何业务插件依赖；自用需要的能力应以独立 `.gnoixplugin` 接入，不要直接塞进宿主工程。免费个人 Apple ID 开发者在 Xcode 真机调试时，可将 `CODE_SIGN_ENTITLEMENTS` 指向 `Gnoix/Gnoix.Contributor.entitlements`。
 
 第二项是**多任务能否正常显示客态界面**的关键：官方 LiveContainer 内核在扩展进程里加载 `TweakLoader.dylib`，它提供 `hook_setDelegate:` 等窗口挂载钩子。缺失时客态进程能起来、场景能连上，但窗口永远白屏。
 
@@ -59,6 +59,8 @@ open Gnoix.xcworkspace
 - AppIntents 元数据编译在 GnoixHostUI 内，主 App bundle 没有 `Metadata.appintents`，所以启动时会跳过快捷指令参数刷新（见 `AppDelegate`）。
 
 ## 7. 密钥与服务端
+
+> **自用版可整节跳过**：下面是上游的分发流水线，只有自己要做 IPA 分发时才需要配置。
 
 客户端**不包含任何 R2 / Telegram 密钥**。
 

@@ -1,6 +1,6 @@
 # Dependencies & Prebuilt Binaries
 
-This document lists all external dependencies used by the open-source Gnoix host and explains how to obtain or rebuild every prebuilt binary under `Frameworks/`.
+This document lists all external dependencies used by the Gnoix host in this repository and explains how to obtain or rebuild every prebuilt binary under `Frameworks/`.
 
 ## 1. CocoaPods Dependencies (`Podfile`)
 
@@ -38,4 +38,3 @@ The host does not ship third-party content decryption keys. `AutoDecryptImagePro
 ## 5. Prebuilt Binary Signatures
 
 Some prebuilt artifacts may carry the upstream maintainer's code signature (for example, `OpenSSL.framework` built by a third party). Apache-2.0 and the other upstream licenses permit redistribution, but the signature does **not** imply endorsement by that maintainer. The release pipeline re-signs every embedded framework and dylib ad-hoc before packaging the IPA.
-
