@@ -26,6 +26,31 @@ jobs:
       - name: 检出代码
         uses: actions/checkout@v4
 
+      - name: 生成 App 图标
+        run: |
+          if [ ! -f icon-source.jpg ]; then
+            echo "没有 icon-source.jpg，跳过图标生成"
+            exit 0
+          fi
+          chmod +x scripts/make_appicons.sh
+          ./scripts/make_appicons.sh
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Gnoix/AppIcons Gnoix/Assets.xcassets/AppIcon.appiconset Gnoix/Assets.xcassets/AppLogo.imageset
+          if git diff --cached --quiet; then
+            echo "图标已是最新"
+          else
+            git commit -m "chore: 从 icon-source.jpg 重新生成 App 图标 [skip ci]"
+            git push || echo "推送图标失败，本次构建继续"
+          fi
+
+      - name: 写入构建号
+        run: |
+          BUILD_NO=$((1000 + ${{ github.run_number }}))
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NO" Gnoix/Info.plist
+          echo "BUILD_NO=$BUILD_NO" >> $GITHUB_ENV
+          echo "本次构建号: $BUILD_NO"
+
       - name: 选择 Xcode（优先 26.x）
         run: |
           ls /Applications | grep -i '^Xcode' || true
