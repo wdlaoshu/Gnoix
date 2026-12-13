@@ -997,7 +997,8 @@ public final class AppUpdateService: NSObject, ObservableObject {
         if text.hasPrefix("v") || text.hasPrefix("V") { text.removeFirst() }
         var build: Int? = nil
         if let range = text.range(of: "-test.") {
-            build = Int(text[range.upperBound...])
+            // CI 构建把 CFBundleVersion 写成 1000 + run_number，标签里只放 run_number
+            build = Int(text[range.upperBound...]).map { $0 + 1000 }
             text = String(text[..<range.lowerBound])
         }
         return (text, build)
