@@ -14,7 +14,6 @@ enum AutoSignActiveSheet: Identifiable {
     case appleLogin
     case editUDID
     case editAnisette
-    case importCustomCert
     case settingsSheet
     case registeredAppIDs
     case cloudCertificates
@@ -34,7 +33,6 @@ enum AutoSignActiveSheet: Identifiable {
         case .appleLogin: return "appleLogin"
         case .editUDID: return "editUDID"
         case .editAnisette: return "editAnisette"
-        case .importCustomCert: return "importCustomCert"
         case .settingsSheet: return "settingsSheet"
         case .registeredAppIDs: return "registeredAppIDs"
         case .cloudCertificates: return "cloudCertificates"
@@ -104,7 +102,6 @@ struct AutoSignView: View {
     @State private var bootLogTitle: String = "沙盒启动诊断日志"
     @State private var currentLogFilename: String = "container_boot.log"
     @State private var hasCopiedLog: Bool = false
-    @State private var showingContainerCertImport: Bool = false
     @State private var hasAttemptedJITLessCertSyncOnAppear: Bool = false
     @State private var showingIPAMarket: Bool = false
     @State private var showingDownloadCenter: Bool = false
@@ -429,8 +426,6 @@ struct AutoSignView: View {
                 CertReuseDecisionSheetView()
             case .healthCheck:
                 HealthCheckSheetView()
-            case .importCustomCert:
-                CustomCertImportSheetView()
             case .settingsSheet:
                 AutoSignSettingsSheetView(activeSheet: $activeSheet, activeModal: $activeModal)
             case .registeredAppIDs:
@@ -881,9 +876,6 @@ struct AutoSignView: View {
                     }
                 }
             }
-        }
-        .sheet(isPresented: $showingContainerCertImport) {
-            CustomCertImportSheetView()
         }
         .sheet(isPresented: $containerManager.showingCertDiagnosisSheet) {
             ContainerCertDiagnosisSheetView()

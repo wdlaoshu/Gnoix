@@ -66,15 +66,14 @@ public final class SigningEngine {
     }
 
     /// 是否具备用户主动导入的独立定制证书
+    /// 自用版已移除「第三方 P12 导入」功能，只保留 Apple ID 免费签名，这里恒为 false。
     public func hasCustomCertificate() -> Bool {
-        let fm = FileManager.default
-        return fm.fileExists(atPath: customP12URL.path) && fm.fileExists(atPath: customProvisionURL.path)
+        return false
     }
     
     /// 是否持有任何描述文件
     public func hasAnyCertificateProfile() -> Bool {
         let fm = FileManager.default
-        if fm.fileExists(atPath: customProvisionURL.path) { return true }
         let embedded = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision")
             ?? Bundle.main.bundleURL.appendingPathComponent("embedded.mobileprovision")
         return fm.fileExists(atPath: embedded.path)

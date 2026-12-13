@@ -80,7 +80,6 @@ struct AutoSignSettingsSheetView: View {
     @State private var showAdvancedGeekOptions: Bool = false
     /// 高危操作的二次确认
     @State private var showingLogoutConfirm: Bool = false
-    @State private var showingRemoveP12Confirm: Bool = false
     /// 签名 Team 改选：拉取到的 Team 列表 / 选择器呈现 / 拉取中 / 拉取失败提示
     @State private var teamPickerTeams: [ALTTeam] = []
     @State private var showingTeamPickerSheet: Bool = false
@@ -134,21 +133,6 @@ struct AutoSignSettingsSheetView: View {
                 Button("取消", role: .cancel) { }
             } message: {
                 Text("将清除本机保存的账号密码与登录会话；已安装的应用与证书不受影响，但自动续签会停止。")
-            }
-            .confirmationDialog(
-                "移除当前 P12 证书？",
-                isPresented: $showingRemoveP12Confirm,
-                titleVisibility: .visible
-            ) {
-                Button("移除证书", role: .destructive) {
-                    presentationMode.wrappedValue.dismiss()
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                        manager.removeCustomCertificate()
-                    }
-                }
-                Button("取消", role: .cancel) { }
-            } message: {
-                Text("将删除本机保存的 P12 与描述文件，并切回 Apple ID 免费自签模式。若本机是唯一副本，删除后无法恢复。")
             }
             .sheet(isPresented: $showingTeamPickerSheet) {
                 TeamPickerSheetView(
@@ -437,21 +421,7 @@ struct AutoSignSettingsSheetView: View {
             // 核心双卡：左卡「账号或 Anisette 服务器」 + 右卡「设备配对凭证」
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
                 // 卡片 1: 已登录 Apple ID 时直接作为 Anisette 服务器快捷入口（顶部仪表盘已有周配额入口，避免重复）
-                if manager.hasCustomCertificate {
-                    gridCard(
-                        icon: "key.fill",
-                        iconColor: .orange,
-                        title: "独立 P12 证书",
-                        subtitle: "已导入 Ad-Hoc 证书",
-                        badge: "管理",
-                        badgeColor: .orange
-                    ) {
-                        presentationMode.wrappedValue.dismiss()
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                            activeSheet = .importCustomCert
-                        }
-                    }
-                } else if manager.isLoggedInApple {
+                if manager.isLoggedInApple {
                     gridCard(
                         icon: "cpu.fill",
                         iconColor: .blue,
@@ -567,48 +537,7 @@ struct AutoSignSettingsSheetView: View {
                 .padding(.leading, 4)
             
             VStack(spacing: 0) {
-                // 导入外部 P12 证书入口 (若未导入)
-                if !manager.hasCustomCertificate {
-                    Button {
-                        presentationMode.wrappedValue.dismiss()
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                            activeSheet = .importCustomCert
-                        }
-                    } label: {
-                        settingsRow(
-                            icon: "doc.badge.plus",
-                            iconColor: .teal,
-                            title: "导入独立 P12 证书",
-                            subtitle: "导入第三方个人/企业一年有效证书"
-                        ) {
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                    
-                    Divider().padding(.leading, 52)
-                } else {
-                    // 若已导入 P12，提供移除当前证书选项
-                    Button(role: .destructive) {
-                        showingRemoveP12Confirm = true
-                    } label: {
-                        settingsRow(
-                            icon: "trash.fill",
-                            iconColor: .red,
-                            title: "移除当前 P12 证书",
-                            subtitle: "恢复为 Apple ID 免费自签模式"
-                        ) {
-                            Text("移除")
-                                .font(.system(size: 12.5, weight: .medium))
-                                .foregroundColor(.red)
-                        }
-                    }
-                    
-                    Divider().padding(.leading, 52)
-                }
-                
-                if !manager.isLoggedInApple || manager.hasCustomCertificate {
+                if !manager.isLoggedInApple {
                     // 未登录 Apple ID 或处于独立 P12 模式时，在常用列表中保留 Anisette 服务器入口
                     Button {
                         presentationMode.wrappedValue.dismiss()
