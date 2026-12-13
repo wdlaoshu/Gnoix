@@ -52,6 +52,15 @@ public enum TapirWidgetStore {
         activeGroup != nil
     }
 
+    /// 签名工具可能给主 App 与扩展塞进不同的组，这里把所有组一起写，保证两边都能读到
+    public static var allGroups: [String] {
+        GnoixRuntimeEntitlements.grantedAppGroups
+    }
+
+    static func container(for group: String) -> URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
+    }
+
     public static var containerURL: URL? {
         guard let group = activeGroup else { return nil }
         return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
@@ -77,23 +86,24 @@ public enum TapirWidgetStore {
     }
 
     public static func save(_ snapshot: TapirWidgetSnapshot) {
-        guard let defaults else { return }
         var copy = snapshot
         copy.updatedAt = Date()
-        if let data = try? JSONEncoder().encode(copy) {
-            defaults.set(data, forKey: snapshotKey)
+        guard let data = try? JSONEncoder().encode(copy) else { return }
+        for group in allGroups {
+            UserDefaults(suiteName: group)?.set(data, forKey: snapshotKey)
         }
         reloadWidgets()
     }
 
     public static func reloadWidgets() {
         WidgetCenter.shared.reloadAllTimelines()
+        WidgetCenter.shared.reloadTimelines(ofKind: "SideTapirWidget")
     }
 
     // MARK: - 背景图
 
     public static func saveBackground(_ image: UIImage) -> Bool {
-        guard let url = backgroundImageURL else { return false }
+        guard !allGroups.isEmpty else { return false }
         // 统一压到 1200px 内，避免扩展进程内存告警
         let maxEdge: CGFloat = 1200
         let size = image.size
@@ -105,13 +115,20 @@ public enum TapirWidgetStore {
             image.draw(in: CGRect(origin: .zero, size: target))
         }
         guard let data = resized.jpegData(compressionQuality: 0.85) else { return false }
-        do {
-            try data.write(to: url, options: .atomic)
-            return true
-        } catch {
-            NSLog("[TapirWidgetStore] 写入背景图失败: %@", error.localizedDescription)
-            return false
+        var wrote = false
+        for group in allGroups {
+            guard let container = container(for: group) else { continue }
+            let dir = container.appendingPathComponent("Library/Application Support", isDirectory: true)
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let url = dir.appendingPathComponent(backgroundFileName)
+            do {
+                try data.write(to: url, options: .atomic)
+                wrote = true
+            } catch {
+                NSLog("[TapirWidgetStore] 写入背景图失败(%@): %@", group, error.localizedDescription)
+            }
         }
+        return wrote
     }
 
     public static func removeBackground() {
@@ -123,6 +140,28 @@ public enum TapirWidgetStore {
     public static func savedBackground() -> UIImage? {
         guard let url = backgroundImageURL else { return nil }
         return UIImage(contentsOfFile: url.path)
+    }
+
+    // MARK: - 诊断
+
+    public static var diagnostics: String {
+        var lines: [String] = []
+        lines.append("组数量：\(allGroups.count)")
+        for group in allGroups {
+            let container = container(for: group)
+            let path = container?
+                .appendingPathComponent("Library/Application Support", isDirectory: true)
+                .appendingPathComponent(backgroundFileName)
+            let size = (try? FileManager.default.attributesOfItem(atPath: path?.path ?? ""))?[.size] as? Int ?? 0
+            lines.append("• \(group)")
+            lines.append("   容器：\(container == nil ? "不可用" : "OK")｜背景：\(size / 1024) KB")
+        }
+        if let snapshot = load() {
+            lines.append("快照：\(snapshot.backgroundMode)/\(snapshot.presetName)｜到期：\(snapshot.expiresAt.map { "\($0)" } ?? "无")")
+        } else {
+            lines.append("快照：尚未写入")
+        }
+        return lines.joined(separator: "\n")
     }
 
     // MARK: - 从自动签名状态同步

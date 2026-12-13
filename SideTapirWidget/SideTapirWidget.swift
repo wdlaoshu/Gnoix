@@ -85,6 +85,20 @@ enum TapirWidgetStore {
         return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
     }
 
+    /// 逐个尝试已授予的组：签名工具可能给扩展塞了别的组，且顺序不保证
+    static var allContainerURLs: [(String, URL)] {
+        TapirRuntimeEntitlements.grantedAppGroups.compactMap { group in
+            guard let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else { return nil }
+            return (group, url)
+        }
+    }
+
+    static func backgroundFileURL(in container: URL) -> URL {
+        container
+            .appendingPathComponent("Library/Application Support", isDirectory: true)
+            .appendingPathComponent(backgroundFileName)
+    }
+
     static var backgroundImageURL: URL? {
         guard let container = containerURL else { return nil }
         let dir = container.appendingPathComponent("Library/Application Support", isDirectory: true)
@@ -93,17 +107,25 @@ enum TapirWidgetStore {
     }
 
     static func loadSnapshot() -> TapirWidgetSnapshot? {
-        guard
-            let group = activeGroup,
-            let defaults = UserDefaults(suiteName: group),
-            let data = defaults.data(forKey: snapshotKey)
-        else { return nil }
-        return try? JSONDecoder().decode(TapirWidgetSnapshot.self, from: data)
+        for (group, _) in allContainerURLs {
+            guard
+                let defaults = UserDefaults(suiteName: group),
+                let data = defaults.data(forKey: snapshotKey),
+                let snapshot = try? JSONDecoder().decode(TapirWidgetSnapshot.self, from: data)
+            else { continue }
+            return snapshot
+        }
+        return nil
     }
 
     static func loadBackground() -> UIImage? {
-        guard let url = backgroundImageURL, let image = UIImage(contentsOfFile: url.path) else { return nil }
-        return image
+        for (_, container) in allContainerURLs {
+            let url = backgroundFileURL(in: container)
+            if let image = UIImage(contentsOfFile: url.path) {
+                return image
+            }
+        }
+        return nil
     }
 }
 
@@ -264,20 +286,40 @@ struct TapirBackground: View {
     let entry: TapirEntry
 
     var body: some View {
-        ZStack {
-            if let image = entry.background {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-                    .blur(radius: entry.snapshot.blurRadius)
-            } else {
-                LinearGradient(
-                    colors: TapirPreset.named(entry.snapshot.presetName).colors,
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
+        GeometryReader { proxy in
+            ZStack {
+                if let image = entry.background {
+                    Image(uiImage: image)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                        .clipped()
+                        .blur(radius: entry.snapshot.blurRadius)
+                } else {
+                    LinearGradient(
+                        colors: TapirPreset.named(entry.snapshot.presetName).colors,
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                }
+                Color.black.opacity(entry.snapshot.dimOpacity)
+
+                // 临时诊断：选了照片却没读到图时，直接标出来（区分“读不到”还是“时间线没刷新”）
+                if entry.snapshot.backgroundMode == "photo" && entry.background == nil {
+                    VStack {
+                        Spacer()
+                        Text("背景图未读取")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Color.red.opacity(0.75))
+                            .clipShape(Capsule())
+                            .padding(6)
+                    }
+                }
             }
-            Color.black.opacity(entry.snapshot.dimOpacity)
+            .frame(width: proxy.size.width, height: proxy.size.height)
         }
     }
 }

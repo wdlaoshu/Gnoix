@@ -29,6 +29,7 @@ struct WidgetSettingsView: View {
             backgroundSection
             styleSection
             refreshSection
+            diagnosticsSection
         }
         .navigationTitle("桌面小组件")
         .navigationBarTitleDisplayMode(.inline)
@@ -249,6 +250,21 @@ struct WidgetSettingsView: View {
             .onChange(of: snapshot.textTheme) { _ in persist() }
         } header: {
             Text("外观")
+        }
+    }
+
+    // MARK: - 诊断
+
+    private var diagnosticsSection: some View {
+        Section {
+            Text(TapirWidgetStore.diagnostics)
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundColor(.secondary)
+                .textSelection(.enabled)
+        } header: {
+            Text("诊断信息")
+        } footer: {
+            Text("如果桌面上的小组件背景仍不显示，把这段内容发我，能直接定位是共享组还是图片读取的问题。")
         }
     }
 
