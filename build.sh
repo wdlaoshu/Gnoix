@@ -318,7 +318,7 @@ case "${1:-ipa}" in
 </plist>
 WIDGET_PLIST
 
-        echo "🧩 已在签名用 entitlements 中注入内存扩展权限与小组件 App Group（$WIDGET_GROUP）"
+        echo "🧩 已在签名用 entitlements 中注入内存扩展权限与小组件 App Group (${WIDGET_GROUP})"
 
         # 全组件 Ad-Hoc 递归深度签名 (从内到外逐一签名，生成合法 Mach-O CodeDirectory 与哈希，完美兼容 iOS 16.5 巨魔及自签)
         echo "🔏 执行全组件 Ad-Hoc 递归深度签名 (兼容 iOS 16.5 巨魔与各类自签)..."
