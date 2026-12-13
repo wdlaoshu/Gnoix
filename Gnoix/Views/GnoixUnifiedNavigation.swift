@@ -127,7 +127,7 @@ public struct GnoixPadTopBar: View {
                     .scaledToFit()
                     .frame(width: 26, height: 26)
                     .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                Text("Gnoix")
+                Text("Side Tapir")
                     .font(.system(size: 16, weight: .bold, design: .rounded))
                     .foregroundColor(themeManager.getTextColor())
             }

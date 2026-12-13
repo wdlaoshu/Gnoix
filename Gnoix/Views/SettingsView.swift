@@ -53,7 +53,6 @@ struct SettingsView: View {
     @State private var showingNativeFilePicker = false
     @State private var showingURLRestoreAlert = false
     @State private var restoreURLInput = ""
-    @State private var showingSponsorSheet = false
 
     private func countBadge(_ count: Int) -> some View {
         Text("\(count)")
@@ -90,9 +89,6 @@ struct SettingsView: View {
                 
                 // 6. 支持与关于更新
                 aboutSection
-                
-                // 7. 免责声明
-                disclaimerSection
             }
             .listStyle(.insetGrouped)
             .navigationTitle("设置")
@@ -123,9 +119,6 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showingAddCustomWebPage) {
             AddCustomWebPageView()
-        }
-        .sheet(isPresented: $showingSponsorSheet) {
-            SponsorView()
         }
         .fileExporter(
             isPresented: $showingConfigExporter,
@@ -339,7 +332,7 @@ struct SettingsView: View {
                 
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(spacing: 8) {
-                        Text("Gnoix")
+                        Text("Side Tapir")
                             .font(.system(size: 20, weight: .bold, design: .rounded))
                             .foregroundColor(.primary)
                         
@@ -352,7 +345,7 @@ struct SettingsView: View {
                             .clipShape(Capsule())
                     }
                     
-                    Text("多媒体聚合与沙盒自签容器")
+                    Text("自签安装 · 沙盒多任务 · 插件宿主")
                         .font(.system(size: 12))
                         .foregroundColor(.secondary)
                 }
@@ -503,24 +496,6 @@ struct SettingsView: View {
                 .pickerStyle(SegmentedPickerStyle())
             }
             .padding(.vertical, 4)
-            
-            // 桌面图标切换
-            NavigationLink {
-                GnoixAppIconPickerView()
-            } label: {
-                HStack(spacing: 12) {
-                    SettingsIconBadge(icon: "app.dashed", background: .blue)
-                    Text("桌面图标")
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundColor(.primary)
-                    Spacer()
-                    Text(GnoixAppIconOption.currentDisplayName)
-                        .font(.system(size: 14))
-                        .foregroundColor(.secondary)
-                }
-                .padding(.vertical, 2)
-            }
-
             // 底部导航栏设置
             NavigationLink {
                 TabBarCustomizationView()
@@ -723,26 +698,6 @@ struct SettingsView: View {
             }
             
             SettingsSystemLogRow()
-            
-            Button {
-                GitHubIssueReporter.openNewIssue()
-            } label: {
-                HStack(spacing: 12) {
-                    SettingsIconBadge(icon: "ladybug.fill", background: .red)
-                    Text("GitHub Issue 反馈")
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundColor(.primary)
-                    Spacer()
-                    HStack(spacing: 4) {
-                        Text("在 GitHub 提交")
-                            .font(.system(size: 13))
-                            .foregroundColor(.secondary)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(.secondary.opacity(0.6))
-                    }
-                }
-            }
         } header: {
             Text("网络与系统诊断")
         }
@@ -751,40 +706,6 @@ struct SettingsView: View {
     // MARK: - 6. About & Updates Section
     @ViewBuilder
     private var aboutSection: some View {
-        Section {
-            Button {
-                showingSponsorSheet = true
-            } label: {
-                HStack(spacing: 12) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .fill(LinearGradient(colors: [.pink, .red], startPoint: .topLeading, endPoint: .bottomTrailing))
-                            .frame(width: 30, height: 30)
-                        Image(systemName: "heart.fill")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundColor(.white)
-                    }
-                    
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("赞助支持作者")
-                            .font(.system(size: 15, weight: .medium))
-                            .foregroundColor(.primary)
-                        Text("独立开发不易，欢迎请作者喝杯咖啡 ☕️")
-                            .font(.system(size: 11.5))
-                            .foregroundColor(.secondary)
-                    }
-                    
-                    Spacer()
-                    
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(Color(UIColor.tertiaryLabel))
-                }
-            }
-        } header: {
-            Text("支持开发")
-        }
-        
         Section {
             HStack(spacing: 12) {
                 SettingsIconBadge(icon: "info.circle.fill", background: .blue)
@@ -814,7 +735,7 @@ struct SettingsView: View {
                     .frame(width: 160)
                 }
                 
-                Text(updateService.updateChannel == .beta ? "🧪 测试版：通过 Cloudflare 全球极速云优先检查最新测试构建。" : "☁️ 正式版：通过 Cloudflare 全球极速云直连检查稳定发布包。")
+                Text(updateService.updateChannel == .beta ? "🧪 测试版：从本仓库 GitHub Releases 检查最新测试构建。" : "☁️ 正式版：从本仓库 GitHub Releases 检查正式发布包。")
                     .font(.system(size: 11))
                     .foregroundColor(updateService.updateChannel == .beta ? .orange : .secondary)
             }
@@ -855,100 +776,11 @@ struct SettingsView: View {
                 Toggle("自动检查新版本", isOn: $updateService.isAutoCheckEnabled)
                     .font(.system(size: 15, weight: .medium))
             }
-            
-            HStack(spacing: 12) {
-                SettingsIconBadge(icon: "person.2.fill", background: .purple)
-                Text("开发者")
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundColor(.primary)
-                Spacer()
-                Text("Gnoix 团队")
-                    .foregroundColor(.secondary)
-            }
-
-            Link(destination: GnoixGitHubLinks.repositoryURL) {
-                HStack(spacing: 12) {
-                    SettingsIconBadge(icon: "chevron.left.forwardslash.chevron.right", background: .black)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("GitHub 开源仓库")
-                            .font(.system(size: 15, weight: .medium))
-                            .foregroundColor(.primary)
-                        Text("oilycn/Gnoix · 源码、Issue 与 Release")
-                            .font(.system(size: 11))
-                            .foregroundColor(.secondary)
-                    }
-                    Spacer()
-                    Image(systemName: "arrow.up.right")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-            }
-
-            Link(destination: URL(string: "https://update.gnoix.com/version.json")!) {
-                HStack(spacing: 12) {
-                    SettingsIconBadge(icon: "cloud.fill", background: .orange)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("官方极速更新云")
-                            .font(.system(size: 15, weight: .medium))
-                            .foregroundColor(.primary)
-                        Text("Cloudflare R2 强力驱动，免翻墙全球秒级直连")
-                            .font(.system(size: 11))
-                            .foregroundColor(.secondary)
-                    }
-                    Spacer()
-                    Image(systemName: "arrow.up.right")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-            }
-            
-            Link(destination: URL(string: AppUpdateService.telegramChannelURL)!) {
-                HStack(spacing: 12) {
-                    SettingsIconBadge(icon: "paperplane.fill", background: .blue)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Telegram 发布频道")
-                            .font(.system(size: 15, weight: .medium))
-                            .foregroundColor(.primary)
-                        Text("关注发布频道获取最新版本文字通告")
-                            .font(.system(size: 11))
-                            .foregroundColor(.secondary)
-                    }
-                    Spacer()
-                    Text("@\(updateService.telegramChannelName)")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundColor(.secondary)
-                    Image(systemName: "arrow.up.right")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-            }
         } header: {
             Text("关于与更新")
         }
     }
 
-    // MARK: - Disclaimer Section
-    private var disclaimerSection: some View {
-        Section {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 6) {
-                    Image(systemName: "hand.raised.fill")
-                        .font(.system(size: 13))
-                        .foregroundColor(.orange)
-                    Text("免责声明")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(.primary)
-                }
-                
-                Text("1. 本软件为开源 iOS 应用自签、沙盒容器与可扩展插件宿主工具，仅供个人技术研究与学习交流使用。\n2. 本软件宿主自身不包含也不分发任何第三方内容与商业插件，所有 IPA 安装包、签名凭证及扩展插件均由使用者自行提供与导入。\n3. 用户在使用本软件及第三方扩展插件时所产生的任何合规问题与法律责任，均由使用者自行承担，与本软件及其开发团队无关。\n4. 如涉及第三方应用或插件的权益问题，请联系对应的提供方处理。")
-                    .font(.system(size: 11.5))
-                    .foregroundColor(.secondary)
-                    .lineSpacing(3.5)
-            }
-            .padding(.vertical, 4)
-        }
-    }
-    
     // MARK: - Helper Methods
     
 

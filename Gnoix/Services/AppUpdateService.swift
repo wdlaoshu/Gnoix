@@ -264,24 +264,18 @@ public final class AppUpdateService: NSObject, ObservableObject {
         guard !isChecking && !isDownloading else { return }
         
         isChecking = true
-        statusMessage = "正在连接官方极速更新云 (update.gnoix.com)..."
+        statusMessage = "正在连接 GitHub Releases…"
         defer {
             isChecking = false
             lastCheckDate = Date()
         }
         
         do {
-            let res: ServerVersionResponse?
             let channel = updateChannel
-            
-            // 默认第一优先级直连 Cloudflare R2 极速云 (0 流量费，秒级直连，无封锁风险)
-            if let r2Resp = try? await fetchFromR2() {
-                res = r2Resp
-            } else {
-                statusMessage = "正在连接备用更新通道..."
-                res = try await fetchLatestVersion()
-            }
-            
+
+            // 自用版：版本检测直接读取本仓库的 GitHub Releases
+            let res = try await fetchFromGitHubReleases()
+
             if let res = res {
                 // 提取版本号（去除开头的 'v' 或 'V'）
                 let remoteVersion = res.version.trimmingCharacters(in: CharacterSet(charactersIn: "vV "))
@@ -364,13 +358,13 @@ public final class AppUpdateService: NSObject, ObservableObject {
                         self.showingUpdateSheet = true
                     }
                 } else if isManual {
-                    let sourceDesc = "官方极速云 (update.gnoix.com)"
+                    let sourceDesc = "GitHub Releases (wdlaoshu/Gnoix)"
                     showNoticeAlert(title: "已是最新版本", message: "已连接 \(sourceDesc)。\n当前安装版本 v\(localVersion) (Build \(localBuild)) 已是最新。")
                 }
             } else {
                 self.hasNewVersion = false
                 if isManual {
-                    let sourceDesc = "官方极速云 (update.gnoix.com)"
+                    let sourceDesc = "GitHub Releases (wdlaoshu/Gnoix)"
                     showNoticeAlert(
                         title: "已是最新版本",
                         message: "已连接 \(sourceDesc)。\n当前安装版本 v\(currentVersion) 已是最新版。"
@@ -380,7 +374,7 @@ public final class AppUpdateService: NSObject, ObservableObject {
         } catch {
             NSLog("[AppUpdateService] 检查更新失败: %@", error.localizedDescription)
             if isManual {
-                let channelDesc = "官方更新服务器 (update.gnoix.com)"
+                let channelDesc = "GitHub Releases (wdlaoshu/Gnoix)"
                 showNoticeAlert(
                     title: "连接更新失败",
                     message: "无法连接至 \(channelDesc)。\n错误: \(error.localizedDescription)"
@@ -876,7 +870,7 @@ public final class AppUpdateService: NSObject, ObservableObject {
     
     /// 从 GitHub Releases 检查测试版 (免 Telegram，直连/加速通道拉取)
     private func fetchFromGitHubReleases() async throws -> ServerVersionResponse? {
-        let repo = "oilycn/Gnoix"
+        let repo = "\(GnoixGitHubLinks.owner)/\(GnoixGitHubLinks.repo)"
         let baseApi = "https://api.github.com/repos/\(repo)/releases"
         
         var endpoints: [String] = []
@@ -940,8 +934,9 @@ public final class AppUpdateService: NSObject, ObservableObject {
         guard let latestRelease = jsonArr.first else { return nil }
         
         guard let tagName = latestRelease["tag_name"] as? String else { return nil }
-        let cleanVer = tagName.trimmingCharacters(in: CharacterSet(charactersIn: "vV "))
-        let title = (latestRelease["name"] as? String) ?? "Gnoix v\(cleanVer) (测试版)"
+        let parsedTag = parseReleaseTag(tagName)
+        let cleanVer = parsedTag.version
+        let title = (latestRelease["name"] as? String) ?? "Side Tapir v\(cleanVer) (测试版)"
         let body = (latestRelease["body"] as? String) ?? "最新测试版功能改进与错误修复。"
         let publishedAt = (latestRelease["published_at"] as? String) ?? ""
         
@@ -980,7 +975,7 @@ public final class AppUpdateService: NSObject, ObservableObject {
         
         return ServerVersionResponse(
             version: cleanVer,
-            build: nil,
+            build: parsedTag.build,
             title: title,
             releaseDate: String(publishedAt.prefix(10)),
             fileSize: size,
@@ -992,10 +987,22 @@ public final class AppUpdateService: NSObject, ObservableObject {
             isTelegramAttachment: false,
             telegramPostURL: nil,
             githubDownloadURL: rawDownloadURL,
-            githubReleaseURL: GnoixGitHubLinks.releasePageURL(version: cleanVer)?.absoluteString
+            githubReleaseURL: (latestRelease["html_url"] as? String) ?? GnoixGitHubLinks.releasePageURL(version: cleanVer)?.absoluteString
         )
     }
     
+    /// 解析形如 v1.3.33-test.1004 的标签，返回版本号与构建号
+    private func parseReleaseTag(_ tag: String) -> (version: String, build: Int?) {
+        var text = tag.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.hasPrefix("v") || text.hasPrefix("V") { text.removeFirst() }
+        var build: Int? = nil
+        if let range = text.range(of: "-test.") {
+            build = Int(text[range.upperBound...])
+            text = String(text[..<range.lowerBound])
+        }
+        return (text, build)
+    }
+
     /// 从 Cloudflare R2 极速分发节点拉取官方标准更新元数据 (0流量费，毫秒级直连响应)
     public func fetchFromR2(url: URL = URL(string: "https://update.gnoix.com/version.json")!) async throws -> ServerVersionResponse? {
         var req = URLRequest(url: url)

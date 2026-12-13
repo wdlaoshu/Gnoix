@@ -518,7 +518,7 @@ struct ContentView: View {
         let isSelected = (selectedTab == page)
         if ShellTabLayout.isFolderPage(page) {
             Label {
-                Text("Gnoix")
+                Text("Side Tapir")
             } icon: {
                 if let iconImage = GnoixCircularAppIconCache.tabBarIcon(isSelected: isSelected) {
                     Image(uiImage: iconImage)
