@@ -209,13 +209,69 @@ struct CertReuseDecisionSheetView: View {
     private func performImport() {
         guard let url = selectedP12URL else { return }
         let trimmedPass = p12Password.trimmingCharacters(in: .whitespacesAndNewlines)
-        let res = containerManager.importP12Certificate(url: url, password: trimmedPass)
+
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+
+        guard let p12Data = try? Data(contentsOf: url), p12Data.count >= 500 else {
+            importError = "读取 .p12 文件失败，请重新选择文件"
+            return
+        }
+        guard let provision = hostProvisionData() else {
+            importError = "找不到本机描述文件，无法把证书绑定到当前签名"
+            return
+        }
+
+        // 证书指纹校验：导入的私钥必须能对上本机描述文件里的那张证书，
+        // 否则签出来的包会因为证书与描述文件不匹配而装不上
+        var checkData = p12Data
+        var p12Info = GnoixContainerManager.getP12CertificateInfo(p12Data: checkData, password: trimmedPass)
+        if p12Info.certSHA1 == nil,
+           let legacy = try? ZSignBridge.convertToLegacyP12Data(p12Data, password: trimmedPass) {
+            checkData = legacy
+            p12Info = GnoixContainerManager.getP12CertificateInfo(p12Data: checkData, password: trimmedPass)
+        }
+        if let sha = p12Info.certSHA1 {
+            let normalized = sha.uppercased().replacingOccurrences(of: ":", with: "")
+            let host = GnoixContainerManager.getHostProvisioningProfileInfo().certSHA1s
+                .map { $0.uppercased().replacingOccurrences(of: ":", with: "") }
+            if !host.isEmpty && !host.contains(normalized) {
+                importError = "这个 P12 里的证书与本机安装包使用的描述文件对不上。请选择与当前签名一致的备份；若两张备份都不匹配，请用下方「吊销云端旧证书并重新申请」。"
+                return
+            }
+        }
+
+        // 走签名引擎导入：内部会把 OpenSSL 3(AES-256) 的 P12 自动转成 iOS 原生格式，
+        // 同时把私钥与描述文件落盘、同步给容器、刷新证书状态
+        let res = manager.importCustomCertificate(
+            p12Data: p12Data,
+            password: trimmedPass,
+            provisionData: provision
+        )
         if res.success {
-            // 导入成功：新证书已落主存储，收起决策页并自动重试原操作一次
             manager.retryAfterCertReuseResolution()
         } else {
             importError = res.message
         }
+    }
+
+    /// 取当前生效的描述文件（App 包内 embedded / 已注入系统的续签描述文件）
+    private func hostProvisionData() -> Data? {
+        var candidates: [URL] = []
+        if let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision") {
+            candidates.append(url)
+        }
+        candidates.append(Bundle.main.bundleURL.appendingPathComponent("embedded.mobileprovision"))
+        if let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
+            candidates.append(docs.appendingPathComponent("embedded.mobileprovision"))
+            candidates.append(docs.appendingPathComponent("custom.mobileprovision"))
+        }
+        for url in candidates {
+            if let data = try? Data(contentsOf: url), data.count > 200 {
+                return data
+            }
+        }
+        return nil
     }
 
     // MARK: - 出口二：吊销云端旧证书并重试
