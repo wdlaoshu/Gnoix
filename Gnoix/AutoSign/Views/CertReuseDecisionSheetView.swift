@@ -22,6 +22,7 @@ struct CertReuseDecisionSheetView: View {
     @State private var selectedFileName: String = ""
     @State private var p12Password: String = ""
     @State private var importError: String? = nil
+    @State private var showFileImporter: Bool = false
 
     // 吊销云端旧证书
     @State private var revokeArmed: Bool = false
@@ -74,6 +75,35 @@ struct CertReuseDecisionSheetView: View {
             .onAppear {
                 loadCloudCerts()
             }
+        }
+        .fileImporter(
+            isPresented: $showFileImporter,
+            allowedContentTypes: [.data, .item],
+            allowsMultipleSelection: false
+        ) { result in
+            handlePickedFile(result)
+        }
+    }
+
+    private func handlePickedFile(_ result: Result<[URL], Error>) {
+        do {
+            guard let url = try result.get().first else { return }
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            let data = try Data(contentsOf: url)
+            guard data.count >= 500 else {
+                importError = "文件太小，不像是有效的 .p12 证书"
+                return
+            }
+            // 拷贝到本进程临时目录，后续读取不再依赖安全作用域
+            let tmp = FileManager.default.temporaryDirectory.appendingPathComponent(url.lastPathComponent)
+            try? FileManager.default.removeItem(at: tmp)
+            try data.write(to: tmp, options: .atomic)
+            selectedP12URL = tmp
+            selectedFileName = url.lastPathComponent
+            importError = nil
+        } catch {
+            importError = "读取文件失败：\(error.localizedDescription)"
         }
     }
 
@@ -146,12 +176,8 @@ struct CertReuseDecisionSheetView: View {
                 .foregroundColor(.secondary)
 
             Button {
-                let p12Type = UTType(filenameExtension: "p12") ?? .data
-                DocumentPickerHelper.pickDocument(contentTypes: [p12Type, .data]) { url in
-                    self.selectedP12URL = url
-                    self.selectedFileName = url.lastPathComponent
-                    self.importError = nil
-                }
+                // 用 SwiftUI 原生 fileImporter，绕开 UIDocumentPicker 远程视图在 iOS 27 上“点了没反应”的问题
+                showFileImporter = true
             } label: {
                 HStack {
                     Label(selectedFileName.isEmpty ? "选取 .p12 证书文件" : selectedFileName, systemImage: "doc.badge.gearshape")

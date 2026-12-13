@@ -161,6 +161,18 @@ public enum TapirWidgetStore {
         } else {
             lines.append("快照：尚未写入")
         }
+
+        // 小组件扩展二进制里实际带上的组：空 = 签名没给扩展授权，扩展读不到背景图
+        let appex = Bundle.main.bundleURL
+            .appendingPathComponent("PlugIns/SideTapirWidget.appex/SideTapirWidget")
+        if let data = try? Data(contentsOf: appex) {
+            let groups = IPAParserService.extractAppGroupsFromExecutableData(data)
+            lines.append(groups.isEmpty
+                         ? "扩展组：无（签名未给 .appex 带 App Group）"
+                         : "扩展组：\(groups.joined(separator: ", "))")
+        } else {
+            lines.append("扩展二进制：未找到")
+        }
         return lines.joined(separator: "\n")
     }
 

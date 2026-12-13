@@ -178,6 +178,7 @@ struct TapirEntry: TimelineEntry {
     let lastRenewedAt: Date?
     let snapshot: TapirWidgetSnapshot
     let background: UIImage?
+    let hasSnapshot: Bool
 
     var daysRemaining: Int {
         guard let expiresAt else { return -1 }
@@ -199,7 +200,8 @@ struct TapirEntry: TimelineEntry {
             appCount: 3,
             lastRenewedAt: Date(),
             snapshot: .fallback,
-            background: nil
+            background: nil,
+            hasSnapshot: true
         )
     }
 
@@ -211,7 +213,8 @@ struct TapirEntry: TimelineEntry {
             appCount: appCount,
             lastRenewedAt: lastRenewedAt,
             snapshot: snapshot,
-            background: background
+            background: background,
+            hasSnapshot: hasSnapshot
         )
     }
 }
@@ -245,7 +248,8 @@ struct TapirProvider: TimelineProvider {
     }
 
     private func loadEntry() -> TapirEntry {
-        let snapshot = TapirWidgetStore.loadSnapshot() ?? .fallback
+        let stored = TapirWidgetStore.loadSnapshot()
+        let snapshot = stored ?? .fallback
         let expiresAt = snapshot.expiresAt ?? TapirProfileExpiry.date()
         return TapirEntry(
             date: Date(),
@@ -254,7 +258,8 @@ struct TapirProvider: TimelineProvider {
             appCount: snapshot.appCount,
             lastRenewedAt: snapshot.lastRenewedAt,
             snapshot: snapshot,
-            background: snapshot.backgroundMode == "photo" ? TapirWidgetStore.loadBackground() : nil
+            background: snapshot.backgroundMode == "photo" ? TapirWidgetStore.loadBackground() : nil,
+            hasSnapshot: stored != nil
         )
     }
 }
@@ -305,6 +310,20 @@ struct TapirBackground: View {
                 Color.black.opacity(entry.snapshot.dimOpacity)
 
                 // 临时诊断：选了照片却没读到图时，直接标出来（区分“读不到”还是“时间线没刷新”）
+                if !entry.hasSnapshot {
+                    VStack {
+                        Spacer()
+                        Text("未读取配置")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundColor(.black)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Color.yellow.opacity(0.85))
+                            .clipShape(Capsule())
+                            .padding(6)
+                    }
+                }
+
                 if entry.snapshot.backgroundMode == "photo" && entry.background == nil {
                     VStack {
                         Spacer()
