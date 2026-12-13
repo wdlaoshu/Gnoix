@@ -42,6 +42,9 @@ struct GnoixApp: App {
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
                     // 应用激活时仅在需要时刷新系统主题，避免重复触发整树重绘
                     themeManager.refreshSystemThemeIfNeeded()
+                    Task { @MainActor in
+                        TapirWidgetStore.syncFromAutoSign()
+                    }
                 }
         }
     }

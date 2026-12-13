@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		F1A000000000000000000001 /* SideTapirWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A000000000000000000004 /* SideTapirWidget.swift */; };
+		F1A000000000000000000002 /* SideTapirWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F1A000000000000000000003 /* SideTapirWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		01C94EE4C16DA992633F117E /* GnoixPluginKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B1A000000000000000000002 /* GnoixPluginKit.framework */; };
 		2E0E687D726A5360CB900B45 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AF0B1B5044105237605475D2 /* Foundation.framework */; };
 		5B405F4BD4334C0AC290F0A7 /* Pods_Gnoix.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C495C9F4B87F4E8C86D05393 /* Pods_Gnoix.framework */; };
@@ -34,6 +36,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		F1A000000000000000000010 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2F48A39D2E1A6BE100E78C38 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F1A000000000000000000008;
+			remoteInfo = SideTapirWidget;
+		};
 		0D745AB685FF453305AF67E4 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 2F48A39D2E1A6BE100E78C38 /* Project object */;
@@ -94,6 +103,7 @@
 			files = (
 				C9B100142F80000100A1B2C3 /* LiveProcess.appex in Embed Foundation Extensions */,
 				E9D300142FA0000100C3D4E5 /* GnoixShareExtension.appex in Embed Foundation Extensions */,
+				F1A000000000000000000002 /* SideTapirWidget.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -125,6 +135,10 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		F1A000000000000000000003 /* SideTapirWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SideTapirWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		F1A000000000000000000004 /* SideTapirWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SideTapirWidget.swift; sourceTree = "<group>"; };
+		F1A000000000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F1A000000000000000000006 /* SideTapirWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SideTapirWidget.entitlements; sourceTree = "<group>"; };
 		2F48A3A52E1A6BE100E78C38 /* Gnoix.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Gnoix.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		2F48A3B32E1A6BE200E78C38 /* GnoixTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GnoixTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		2F48A3BD2E1A6BE200E78C38 /* GnoixUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GnoixUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -227,6 +241,13 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		F1A00000000000000000000A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		2F48A3A22E1A6BE100E78C38 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -293,12 +314,23 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		F1A000000000000000000007 /* SideTapirWidget */ = {
+			isa = PBXGroup;
+			children = (
+				F1A000000000000000000004 /* SideTapirWidget.swift */,
+				F1A000000000000000000005 /* Info.plist */,
+				F1A000000000000000000006 /* SideTapirWidget.entitlements */,
+			);
+			path = SideTapirWidget;
+			sourceTree = "<group>";
+		};
 		2F48A39C2E1A6BE100E78C38 = {
 			isa = PBXGroup;
 			children = (
 				2F48A3A72E1A6BE100E78C38 /* Gnoix */,
 				C9B1000B2F80000100A1B2C3 /* LiveProcess */,
 				E9D3000B2FA0000100C3D4E5 /* GnoixShareExtension */,
+				F1A000000000000000000007 /* SideTapirWidget */,
 				D9C2000B2F90000100B2C3D4 /* GnoixHostUI */,
 				2F48A3B62E1A6BE200E78C38 /* GnoixTests */,
 				2F48A3C02E1A6BE200E78C38 /* GnoixUITests */,
@@ -436,6 +468,23 @@
 /* End PBXHeadersBuildPhase section */
 
 /* Begin PBXNativeTarget section */
+		F1A000000000000000000008 /* SideTapirWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F1A00000000000000000000C /* Build configuration list for PBXNativeTarget "SideTapirWidget" */;
+			buildPhases = (
+				F1A000000000000000000009 /* Sources */,
+				F1A00000000000000000000A /* Frameworks */,
+				F1A00000000000000000000B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SideTapirWidget;
+			productName = SideTapirWidget;
+			productReference = F1A000000000000000000003 /* SideTapirWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		2F48A3A42E1A6BE100E78C38 /* Gnoix */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 2F48A3C72E1A6BE200E78C38 /* Build configuration list for PBXNativeTarget "Gnoix" */;
@@ -455,6 +504,7 @@
 				D9C2000A2F90000100B2C3D4 /* PBXTargetDependency */,
 				C9B1000A2F80000100A1B2C3 /* PBXTargetDependency */,
 				E9D3000A2FA0000100C3D4E5 /* PBXTargetDependency */,
+				F1A00000000000000000000F /* PBXTargetDependency */,
 			);
 			name = Gnoix;
 			productName = Gnoix;
@@ -652,6 +702,7 @@
 				B1A000000000000000000001 /* GnoixPluginKit */,
 				C9B100102F80000100A1B2C3 /* LiveProcess */,
 				E9D300102FA0000100C3D4E5 /* GnoixShareExtension */,
+				F1A000000000000000000008 /* SideTapirWidget */,
 				2F48A3B22E1A6BE200E78C38 /* GnoixTests */,
 				2F48A3BC2E1A6BE200E78C38 /* GnoixUITests */,
 				62587F1C2C9CEC646BD900EC /* AppStorePlugin */,
@@ -660,6 +711,13 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		F1A00000000000000000000B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		2F48A3A32E1A6BE100E78C38 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -851,6 +909,14 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		F1A000000000000000000009 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F1A000000000000000000001 /* SideTapirWidget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		2F48A3A12E1A6BE100E78C38 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -914,6 +980,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		F1A00000000000000000000F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F1A000000000000000000008 /* SideTapirWidget */;
+			targetProxy = F1A000000000000000000010 /* PBXContainerItemProxy */;
+		};
 		1D6CF6EF199509709416A0C1 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = GnoixPluginKit;
@@ -953,6 +1024,64 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		F1A00000000000000000000D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = SideTapirWidget/SideTapirWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 129;
+				ENABLE_DEBUG_DYLIB = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = SideTapirWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.3.33;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(GNOIX_BUNDLE_ID_PREFIX).widget";
+				PRODUCT_NAME = SideTapirWidget;
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		F1A00000000000000000000E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = SideTapirWidget/SideTapirWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 129;
+				ENABLE_DEBUG_DYLIB = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = SideTapirWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.3.33;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(GNOIX_BUNDLE_ID_PREFIX).widget";
+				PRODUCT_NAME = SideTapirWidget;
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		2F48A3C52E1A6BE200E78C38 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = E8C6544645BAF37143C6F5E3 /* Config.xcconfig */;
@@ -1860,6 +1989,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		F1A00000000000000000000C /* Build configuration list for PBXNativeTarget "SideTapirWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F1A00000000000000000000D /* Debug */,
+				F1A00000000000000000000E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		2F48A3A02E1A6BE100E78C38 /* Build configuration list for PBXProject "Gnoix" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

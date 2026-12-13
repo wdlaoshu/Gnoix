@@ -247,6 +247,8 @@ case "${1:-ipa}" in
                         ext_suffix="gnoixprocess"
                     elif [[ "$ext_suffix" == "gnoixshareextension" ]]; then
                         ext_suffix="share"
+                    elif [[ "$ext_suffix" == "sidetapirwidget" ]]; then
+                        ext_suffix="widget"
                     fi
                     EXPECTED_EXT_ID="${HOST_ACTUAL_ID}.${ext_suffix}"
                     CUR_EXT_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$ext/Info.plist" 2>/dev/null || echo "")
@@ -288,6 +290,7 @@ case "${1:-ipa}" in
         PKG_ENT_DIR="$(mktemp -d)"
         HOST_SIGN_ENT="$PKG_ENT_DIR/host.entitlements"
         EXT_SIGN_ENT="$PKG_ENT_DIR/ext.entitlements"
+        WIDGET_SIGN_ENT="$PKG_ENT_DIR/widget.entitlements"
         cp "Gnoix/Gnoix.entitlements" "$HOST_SIGN_ENT"
         cp "LiveProcess/LiveProcess.entitlements" "$EXT_SIGN_ENT"
         for ent in "$HOST_SIGN_ENT" "$EXT_SIGN_ENT"; do
@@ -296,7 +299,26 @@ case "${1:-ipa}" in
             /usr/libexec/PlistBuddy -c "Delete :com.apple.developer.kernel.increased-memory-limit" "$ent" >/dev/null 2>&1 || true
             /usr/libexec/PlistBuddy -c "Add :com.apple.developer.kernel.increased-memory-limit bool true" "$ent" >/dev/null 2>&1 || true
         done
-        echo "🧩 已在签名用 entitlements 中注入内存扩展权限（已跳过 App Group 以 100% 兼容 iloader / AltStore / SideStore）"
+
+        # 🧩 桌面小组件：宿主与扩展各保留同一个 App Group，用于共享证书到期时间与背景图。
+        # 组名由最终 Bundle ID 推导（cn.oily.gnoix -> group.cn.oily.sidetapir），避免写死 Team 后缀。
+        WIDGET_GROUP="group.${TARGET_BUNDLE_ID%.*}.sidetapir"
+        /usr/libexec/PlistBuddy -c "Add :com.apple.security.application-groups array" "$HOST_SIGN_ENT" >/dev/null 2>&1 || true
+        /usr/libexec/PlistBuddy -c "Add :com.apple.security.application-groups:0 string $WIDGET_GROUP" "$HOST_SIGN_ENT" >/dev/null 2>&1 || true
+        cat > "$WIDGET_SIGN_ENT" <<WIDGET_PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>$WIDGET_GROUP</string>
+	</array>
+</dict>
+</plist>
+WIDGET_PLIST
+
+        echo "🧩 已在签名用 entitlements 中注入内存扩展权限与小组件 App Group（$WIDGET_GROUP）"
 
         # 全组件 Ad-Hoc 递归深度签名 (从内到外逐一签名，生成合法 Mach-O CodeDirectory 与哈希，完美兼容 iOS 16.5 巨魔及自签)
         echo "🔏 执行全组件 Ad-Hoc 递归深度签名 (兼容 iOS 16.5 巨魔与各类自签)..."
@@ -330,7 +352,9 @@ case "${1:-ipa}" in
             for ext in "$OUTPUT_DIR/Payload/${FULL_PRODUCT_NAME}/PlugIns"/*.appex; do
                 if [[ -d "$ext" ]]; then
                     ext_base=$(basename "$ext" .appex)
-                    if [[ "$ext_base" == "GnoixShareExtension" && -f "GnoixShareExtension/GnoixShareExtension.entitlements" ]]; then
+                    if [[ "$ext_base" == "SideTapirWidget" && -f "$WIDGET_SIGN_ENT" ]]; then
+                        codesign --force -s - --entitlements "$WIDGET_SIGN_ENT" "$ext" 2>/dev/null || codesign --force -s - "$ext" 2>/dev/null || true
+                    elif [[ "$ext_base" == "GnoixShareExtension" && -f "GnoixShareExtension/GnoixShareExtension.entitlements" ]]; then
                         codesign --force -s - --entitlements "GnoixShareExtension/GnoixShareExtension.entitlements" "$ext" 2>/dev/null || codesign --force -s - "$ext" 2>/dev/null || true
                     elif [[ -f "$EXT_SIGN_ENT" ]]; then
                         codesign --force -s - --entitlements "$EXT_SIGN_ENT" "$ext" 2>/dev/null || codesign --force -s - "$ext" 2>/dev/null || true

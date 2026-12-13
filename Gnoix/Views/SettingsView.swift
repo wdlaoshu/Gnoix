@@ -496,6 +496,25 @@ struct SettingsView: View {
                 .pickerStyle(SegmentedPickerStyle())
             }
             .padding(.vertical, 4)
+            // 桌面小组件
+            NavigationLink {
+                WidgetSettingsView()
+            } label: {
+                HStack(spacing: 12) {
+                    SettingsIconBadge(icon: "square.grid.2x2.fill", background: .teal)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("桌面小组件")
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundColor(.primary)
+                        Text("签名剩余天数与自定义背景")
+                            .font(.system(size: 12))
+                            .foregroundColor(.secondary)
+                    }
+                    Spacer()
+                }
+                .padding(.vertical, 2)
+            }
+
             // 底部导航栏设置
             NavigationLink {
                 TabBarCustomizationView()
